@@ -824,6 +824,7 @@ async function openViewer(f, title) {
   const v = document.getElementById('viewer'), pages = document.getElementById('vPages');
   document.getElementById('vTitle').textContent = title || f.name;
   pages.innerHTML = '<div style="color:#fff">페이지를 그리는 중…</div>';
+  if (v.classList.contains('hide')) pushOverlay('doc');
   v.classList.remove('hide');
   try {
     const lib = await ensurePdf();
@@ -849,7 +850,8 @@ document.getElementById('docs').addEventListener('click', async e => {
     if (vi != null) openViewer(f, D.docs[i].title); else download(f);
   } catch (_) {}
 });
-document.getElementById('vClose').onclick = () => { document.getElementById('viewer').classList.add('hide'); document.getElementById('vPages').innerHTML = ''; };
+function hideViewer() { document.getElementById('viewer').classList.add('hide'); document.getElementById('vPages').innerHTML = ''; }
+document.getElementById('vClose').onclick = () => { if (history.state && history.state.overlay) history.back(); else hideViewer(); };
 document.getElementById('vDown').onclick = () => current && download(current);
 window.__openViewer = openViewer; // 테스트용
 const toTop = document.getElementById('toTop');
@@ -941,6 +943,7 @@ async function getFull(p) {
 async function openLightbox(k) {
   lbIdx = (k + gList.length) % gList.length;
   const p = gList[lbIdx], img = document.getElementById('lbImg');
+  if (document.getElementById('lightbox').classList.contains('hide')) pushOverlay('photo');
   document.getElementById('lightbox').classList.remove('hide');
   document.getElementById('lbTitle').textContent = dayLabel(p.t.slice(0, 10)) + ' ' + p.t.slice(11, 16);
   const cap = document.getElementById('lbCap');
@@ -971,7 +974,8 @@ async function openLightbox(k) {
   // 앞뒤 사진 미리 받아 두기
   [1, -1].forEach(d => { const q = gList[(lbIdx + d + gList.length) % gList.length]; if (q && q.kind !== 'video') getPrev(q).catch(() => {}); });
 }
-function closeLightbox() { document.getElementById('lightbox').classList.add('hide'); const v = document.getElementById('lbVid'); v.src = 'about:blank'; }
+function hideLightbox() { document.getElementById('lightbox').classList.add('hide'); const v = document.getElementById('lbVid'); v.src = 'about:blank'; }
+function closeLightbox() { if (history.state && history.state.overlay) history.back(); else hideLightbox(); }
 document.getElementById('lbClose').onclick = closeLightbox;
 document.getElementById('lbPrev').onclick = () => openLightbox(lbIdx - 1);
 document.getElementById('lbNext').onclick = () => openLightbox(lbIdx + 1);
@@ -1252,16 +1256,36 @@ function renderSim() {
   });
 }
 
-/* ---------- 탭 ---------- */
-document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
-  const tab = b.dataset.tab;
-  document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b));
-  ['now', 'mem', 'div', 'docs', 'sim'].forEach(t => document.getElementById('tab-' + t).classList.toggle('hide', t !== tab));
+/* ---------- 탭 (휴대폰 뒤로가기 지원) ---------- */
+const TABS = ['now', 'mem', 'div', 'docs', 'sim'];
+let curTab = 'now';
+function showTab(tab) {
+  if (TABS.indexOf(tab) < 0) tab = 'now';
+  curTab = tab;
+  document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x.dataset.tab === tab));
+  TABS.forEach(t => document.getElementById('tab-' + t).classList.toggle('hide', t !== tab));
   if (window.scrollY > 300) window.scrollTo({top: document.querySelector('nav').offsetTop - 10});
+  if (!D) return;
   if (tab === 'mem') renderMembers();
   if (tab === 'div') renderDiv();
   if (tab === 'docs') { renderDocs(); loadGallery(); }
   if (tab === 'sim' && !trades.length) addTrade();
+}
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
+  const tab = b.dataset.tab;
+  if (tab === curTab) return;
+  try { history.pushState({tab}, '', tab === 'now' ? location.pathname + location.search : '#' + tab); } catch (e) {}
+  showTab(tab);
+});
+// 사진·문서 크게 보기를 열 때 기록을 하나 쌓아 두면, 뒤로가기가 그 창만 닫습니다
+function pushOverlay(name) { try { history.pushState({tab: curTab, overlay: name}, '', location.href); } catch (e) {} }
+function overlayOpen() {
+  return !document.getElementById('lightbox').classList.contains('hide') || !document.getElementById('viewer').classList.contains('hide');
+}
+window.addEventListener('popstate', () => {
+  if (!document.getElementById('lightbox').classList.contains('hide')) { hideLightbox(); return; }
+  if (!document.getElementById('viewer').classList.contains('hide')) { hideViewer(); return; }
+  showTab((location.hash || '#now').slice(1));
 });
 
 /* ---------- 시작 ---------- */
@@ -1293,6 +1317,7 @@ async function load() {
   document.getElementById('lock').classList.add('hide');
   if (!LIVE) document.getElementById('demoBanner').classList.remove('hide');
   renderNow();
+  if (location.hash && location.hash !== '#now') showTab(location.hash.slice(1));
   return true;
 }
 PIN = loadPin();
