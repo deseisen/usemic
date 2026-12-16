@@ -196,6 +196,67 @@
   .lock label{display:flex;align-items:center;gap:8px;justify-content:center;color:var(--sub);font-size:.95rem;margin-bottom:16px}
   .lock label input{width:auto}
   .lock .btn{width:100%;padding:14px;font-size:1.05rem}
+  /* 휴대폰 전용 목록 */
+  .show-m{display:none}
+  .mrow{border-bottom:1px solid #eef1f5;padding:12px 2px}
+  .mrow:last-child{border-bottom:0}
+  .mline{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .mline + .mline{margin-top:5px}
+  .mname{font-weight:700;font-size:1rem;display:flex;align-items:center;gap:7px;min-width:0}
+  .mname span.t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .msub{color:var(--sub);font-size:.84rem;font-variant-numeric:tabular-nums}
+  .mval{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .mrow .meter{margin-top:8px;height:6px}
+  @media(max-width:700px){
+    html{font-size:15px}
+    .wrap{padding:12px 10px 40px}
+    .hide-m{display:none!important}
+    .show-m{display:block}
+    .card{padding:16px 14px;border-radius:16px}
+    .grid{gap:10px}
+    .sec{margin-top:10px}
+    h2{font-size:1.08rem;margin-bottom:10px}
+    h2 .hint{font-size:.76rem}
+    .hero{padding:20px 16px 18px;border-radius:18px}
+    .hero-top{gap:10px}
+    .brand{gap:10px}
+    .brand img{height:34px}
+    .brand .bt{border-left:0;padding-left:0;width:100%}
+    .hero h1{font-size:1rem}
+    .hero .asof{font-size:.78rem}
+    .chips{flex-wrap:nowrap;overflow-x:auto;width:100%;padding-bottom:2px;-webkit-overflow-scrolling:touch}
+    .chip{white-space:nowrap;padding:5px 10px;font-size:.8rem}
+    .chip .ic{font-size:.76rem;margin-left:5px}
+    .hero-main{display:grid;grid-template-columns:1fr 1fr;gap:14px 12px;margin-top:14px;padding-top:14px}
+    .hero-main > div:first-child{grid-column:1 / -1}
+    .hero .big{font-size:2.1rem}
+    .hero .big small{font-size:1.1rem}
+    .hero .stat{font-size:1.05rem}
+    .hero .lb{font-size:.8rem}
+    nav{margin:12px 0 10px;padding:4px;border-radius:12px;top:6px}
+    nav button{padding:9px 13px;font-size:.92rem}
+    .kpis{grid-template-columns:1fr 1fr}
+    .kpi{padding:14px 12px 14px 18px}
+    .kpi:before{top:14px;bottom:14px;width:4px}
+    .kpi .lb{font-size:.8rem}
+    .kpi .v{font-size:1.2rem;margin-top:4px;overflow-wrap:anywhere}
+    .kpi .s{font-size:.76rem}
+    .kpi.sim .v{font-size:1rem}
+    th{font-size:.78rem;padding:8px 5px}
+    td{font-size:.9rem;padding:10px 5px}
+    .legend li{font-size:.9rem;padding:7px 0}
+    .roles{grid-template-columns:1fr 1fr;gap:8px}
+    .role{padding:12px}
+    .role .rn{font-size:.98rem}
+    .filters button{padding:6px 12px;font-size:.85rem}
+    .docs{grid-template-columns:1fr}
+    .photos{grid-template-columns:repeat(3,1fr);gap:4px}
+    .photo{border-radius:6px}
+    canvas{max-height:260px}
+    .totop{width:44px;height:44px;right:14px;bottom:14px}
+    #ledgerSum .kpi .v{font-size:1.02rem!important}
+    .card > div[style*="position:relative"]{height:250px!important}
+  }
   .kpi.sim .v{font-size:1.3rem;overflow-wrap:anywhere}
 </style>
 </head>
@@ -227,7 +288,8 @@
     <div class="grid kpis" id="kpis"></div>
     <div class="card sec">
       <h2>보유 종목 <span class="hint">빨강 = 이익, 파랑 = 손실</span></h2>
-      <div class="tbl"><table id="holdTbl"></table></div>
+      <div class="tbl hide-m"><table id="holdTbl"></table></div>
+      <div class="show-m" id="holdM"></div>
     </div>
     <div class="grid two sec">
       <div class="card">
@@ -243,7 +305,8 @@
     <div class="card sec">
       <h2>연도별 자산 <span class="hint">신년회 보고 기준 · 회비 계좌는 별도 표시 · 마지막 막대는 현재(회비 계좌 제외)</span></h2>
       <div style="position:relative;height:320px"><canvas id="yearBar"></canvas></div>
-      <div class="tbl" style="margin-top:14px"><table id="yearTbl"></table></div>
+      <div class="tbl hide-m" style="margin-top:14px"><table id="yearTbl"></table></div>
+      <div class="show-m" id="yearM" style="margin-top:10px"></div>
     </div>
     <div class="card sec">
       <h2>총자산 추이 <span class="hint">매일 장 마감 후 기록 · 점선은 같은 기간 KOSPI 흐름</span></h2>
@@ -260,7 +323,8 @@
     </div>
     <div class="card sec">
       <h2>투자금 납입 현황 <span class="hint">추천 수당 = 장부의 성과보수(수익금의 5%) 수령 합계</span></h2>
-      <div class="tbl"><table id="memTbl"></table></div>
+      <div class="tbl hide-m"><table id="memTbl"></table></div>
+      <div class="show-m" id="memM"></div>
       <div class="note" id="memNote"></div>
     </div>
     <div class="grid two sec">
@@ -325,7 +389,8 @@
       <h2>장부 <span class="hint">매매 손익 · 성과보수 · 배당 · 모임비</span></h2>
       <div class="filters" id="ledgerFilters"></div>
       <div class="grid kpis" id="ledgerSum" style="margin-bottom:14px"></div>
-      <div class="tbl"><table id="ledgerTbl"></table></div>
+      <div class="tbl hide-m"><table id="ledgerTbl"></table></div>
+      <div class="show-m" id="ledgerM"></div>
     </div>
   </section>
 
@@ -549,6 +614,20 @@ function renderNow() {
       <tr class="sum"><td class="l">합계</td><td></td><td></td><td></td><td>${won(c.cost + c.cash)}</td><td>${won(c.total)}</td><td class="${cls(c.pl)}">${sgn(c.pl)}</td><td>${pill(c.acctRet, spct(c.acctRet))}</td><td>100%</td><td></td></tr>
     </tbody>`;
 
+  document.getElementById('holdM').innerHTML = c.hs.slice().sort((a, b) => b.val - a.val).map(h => `
+    <div class="mrow">
+      <div class="mline"><div class="mname"><span class="dot" style="background:${colorOf[h.code]}"></span><span class="t">${esc(h.name)}</span></div>
+        ${h.manager ? `<span class="mgr" style="font-size:.78rem;padding:2px 8px">${esc(h.manager)}</span>` : ''}</div>
+      <div class="mline"><span class="mval" style="font-size:1.1rem">${won(h.val)}원</span><span><span class="${cls(h.pl)}" style="font-weight:700">${sgn(h.pl)}</span> ${pill(h.ret, spct(h.ret))}</span></div>
+      <div class="mline msub"><span>${won(h.qty)}주 · 평단 ${won(h.avg)} · 현재 ${won(h.px)}${h.stale ? '*' : ''}</span><span>비중 ${pct(h.w, 1)}</span></div>
+      <div class="meter" style="--c:${colorOf[h.code]}"><i style="width:${Math.min(100, h.w * 100)}%"></i></div>
+    </div>`).join('') + `
+    <div class="mrow"><div class="mline"><div class="mname"><span class="dot" style="background:#cbd5e1"></span>현금</div><span class="mval">${won(c.cash)}원</span></div>
+      <div class="mline msub"><span></span><span>비중 ${pct(c.cashW, 1)}</span></div></div>
+    <div class="mrow" style="background:#fafbfc;border-radius:10px;padding:12px 10px;margin-top:6px">
+      <div class="mline"><b>합계</b><span class="mval">${won(c.total)}원</span></div>
+      <div class="mline msub"><span>투자원금 ${won(c.cost + c.cash)}</span><span class="${cls(c.pl)}" style="font-weight:700">${sgn(c.pl)} (${spct(c.acctRet)})</span></div></div>`;
+
   const parts = c.hs.map(h => ({name: h.name, v: h.val, color: colorOf[h.code]})).concat({name: '현금', v: c.cash, color: '#cbd5e1'});
   chart('pie', {
     type: 'doughnut',
@@ -605,6 +684,7 @@ function renderYearly(c) {
       plugins: {legend: {labels: {boxWidth: 14}}, tooltip: {filter: t => t.raw != null, callbacks: {label: t => ` ${t.dataset.label}: ${won(t.raw)}원`}}},
       scales: {x: {stacked: true, grid: {display: false}}, y: {stacked: true, grid: {color: '#eef1f5'}, ticks: {callback: v => eok(v)}}}}
   });
+  yearMobile(rows);
   document.getElementById('yearTbl').innerHTML = `
     <thead><tr><th class="l">기준일</th><th>자산총계</th><th>회원 투자금</th><th class="l">주요 사항</th></tr></thead>
     <tbody>${rows.slice().reverse().map(r => {
@@ -615,6 +695,12 @@ function renderYearly(c) {
 }
 
 /* ---------- 회원 ---------- */
+function yearMobile(rows) {
+  document.getElementById('yearM').innerHTML = rows.slice().reverse().map(r => `
+    <div class="mrow"><div class="mline"><b>${esc(r.date)}</b><span class="mval">${won(r.total)}원</span></div>
+      ${r.memo ? `<div class="msub" style="margin-top:5px;line-height:1.5">${esc(r.memo)}</div>` : ''}</div>`).join('');
+}
+
 function renderMembers() {
   const M = D.members || [], years = D.memberYears || [];
   const act = M.filter(m => m.status !== '탈퇴'), gone = M.filter(m => m.status === '탈퇴');
@@ -660,6 +746,16 @@ function renderMembers() {
       <tr class="sum"><td class="l">총계</td><td></td><td></td>${years.map(y => `<td>${won(yt(y))}</td>`).join('')}<td>${won(capTotal)}</td><td>100%</td>
       <td>${won(Object.values(fees).reduce((a, b) => a + b, 0))}</td><td></td></tr>
     </tbody>`;
+  const man = v => v >= 1e4 ? (v / 1e4).toLocaleString('ko-KR') + '만' : won(v);
+  document.getElementById('memM').innerHTML = act.map(m => `
+    <div class="mrow">
+      <div class="mline"><div class="mname"><span class="t">${esc(m.name)}</span><span class="mgr" style="font-size:.75rem;padding:1px 7px">${esc(m.role || '회원')}</span></div>
+        <span class="mval">${won(sumC(m))}원</span></div>
+      <div class="mline msub"><span>${years.filter(y => m.contrib[y]).map(y => `${y.slice(2)}년 ${man(m.contrib[y])}`).join(' · ')}</span></div>
+      <div class="mline msub"><span>${esc(m.joined)}년 가입${m.memo ? ' · ' + esc(m.memo) : ''}</span><span>${fees[m.name] ? '추천 수당 ' + won(fees[m.name]) : ''}</span></div>
+    </div>`).join('') + `
+    <div class="mrow" style="background:#fafbfc;border-radius:10px;padding:12px 10px;margin-top:6px"><div class="mline"><b>총계</b><span class="mval">${won(capTotal)}원</span></div>
+      <div class="mline msub"><span>${years.map(y => `${y.slice(2)}년 ${man(yt(y))}`).join(' · ')}</span></div></div>`;
   document.getElementById('memNote').innerHTML = gone.length
     ? '<b>탈퇴 이력</b> · ' + gone.map(m => `${esc(m.name)}: ${esc(m.memo)}`).join('<br>') : '';
 
@@ -937,6 +1033,12 @@ function renderLedger() {
     box('모임비 · 기타', sumOf('모임비') + sumOf('기타')) + box('장부 순합계', net);
 
   const rows = L.map((x, i) => ({...x, i})).filter(x => ledgerFilter === '전체' || x.type === ledgerFilter).reverse();
+  document.getElementById('ledgerM').innerHTML = rows.map(x => `
+    <div class="mrow">
+      <div class="mline msub"><span><span class="tag t-${esc(x.type)}">${esc(x.type)}</span> ${esc(x.date) || ''}</span><span>${esc(x.member)}</span></div>
+      <div class="mline"><span style="font-weight:600">${esc(x.item)}</span><span class="mval ${cls(x.amount)}">${sgn(x.amount)}</span></div>
+      ${x.memo ? `<div class="msub" style="margin-top:3px">${esc(x.memo)}</div>` : ''}
+    </div>`).join('') || '<div class="empty">내역이 없습니다.</div>';
   document.getElementById('ledgerTbl').innerHTML = `
     <thead><tr><th class="l">날짜</th><th class="l">구분</th><th class="l">내용</th><th>금액</th><th class="l">회원</th><th class="l">비고</th></tr></thead>
     <tbody>${rows.map(x => `<tr>
