@@ -1139,6 +1139,79 @@ document.getElementById('trades').addEventListener('click', async e => {
 });
 document.getElementById('addRow').onclick = () => addTrade();
 
+/* ---------- 추가 매수 계획안 (1안·2안·3안) ---------- */
+const PLAN_CODE = '233740';
+const PLANS = [
+  {id: '1안', name: '3% 간격 하방 매수', color: '#2f6fdb', steps: [[4450, 2500000], [4300, 2500000], [4150, 2500000], [4000, 2500000]]},
+  {id: '2안', name: '7% 간격 하방 매수', color: '#0f9d8a', steps: [[4500, 2500000], [4200, 2500000], [3900, 2500000], [3600, 2500000]]},
+  {id: '3안', name: '7% 간격 증액 하방 매수', color: '#d9822b', steps: [[4500, 1000000], [4200, 2000000], [3900, 3000000], [3600, 4000000]]}
+];
+let planOn = '';
+const planTrades = p => p.steps.map(([price, v]) => ({code: PLAN_CODE, newCode: '', side: 'buy', mode: 'amount', value: won(v), price}));
+function planCard() {
+  let c = document.getElementById('planCard');
+  if (c) return c;
+  const sec = document.getElementById('tab-sim');
+  c = document.createElement('div');
+  c.className = 'card'; c.id = 'planCard';
+  sec.insertBefore(c, sec.firstElementChild);
+  c.addEventListener('click', e => {
+    const id = e.target.closest('[data-plan]') && e.target.closest('[data-plan]').dataset.plan;
+    if (!id) return;
+    const p = PLANS.find(x => x.id === id);
+    planOn = id;
+    trades = planTrades(p);
+    drawTrades();
+  });
+  return c;
+}
+function renderPlans() {
+  if (typeof D === 'undefined' || !D || !D.holdings) return;
+  const h0 = D.holdings.find(h => h.code === PLAN_CODE);
+  const c = planCard();
+  if (!h0) { c.innerHTML = '<h2>추가 매수 계획안</h2><div class="empty">KODEX 코스닥150레버리지 보유 내역이 없습니다.</div>'; return; }
+  const saved = trades;
+  const rows = PLANS.map(p => {
+    trades = planTrades(p);
+    const sr = simulate();
+    const a = sr.after.find(x => x.code === PLAN_CODE);
+    const last = p.steps[p.steps.length - 1][0];
+    const cost = a.qty * a.avg, val = a.qty * last;
+    return {p, qty: a.qty, avg: a.avg, spent: sr.spent, cash: sr.cash, pl: val - cost, ret: cost ? val / cost - 1 : 0, be: last ? a.avg / last - 1 : 0, last};
+  });
+  trades = saved;
+  if (!trades.some(t => t.code === PLAN_CODE)) planOn = '';
+  const nowCost = h0.qty * h0.avg;
+  c.innerHTML = `<h2>추가 매수 계획안 <span class="hint">안을 누르면 4회차 매수가 아래 집행 계획에 들어갑니다. 수수료 포함, 4회차 모두 체결 기준.</span></h2>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 12px">${PLANS.map(p => `<button class="btn ${planOn === p.id ? '' : 'ghost'}" data-plan="${p.id}" style="border-left:4px solid ${p.color}">${p.id} 넣기 · ${esc(p.name)}</button>`).join('')}</div>
+    <div class="tbl hide-m"><table>
+      <thead><tr><th class="l">안</th><th class="l">매수가 (원)</th><th>회차 금액 (만원)</th><th>집행 금액</th><th>수량</th><th>평단가</th><th>남는 현금</th><th>수익률*</th><th>본전까지</th></tr></thead>
+      <tbody>
+        <tr class="muted"><td class="l">현재</td><td class="l">—</td><td>—</td><td>—</td><td>${won(h0.qty)}</td><td>${won(h0.avg)}</td><td>${won(D.cash)}</td><td class="${cls(h0.price - h0.avg)}">${spct(h0.price / h0.avg - 1)}</td><td>${spct(h0.avg / h0.price - 1)}</td></tr>
+        ${rows.map(x => `<tr${planOn === x.p.id ? ' style="background:#f3f7ff"' : ''}>
+          <td class="l" style="white-space:normal"><b style="color:${x.p.color}">${x.p.id}</b> ${esc(x.p.name)}</td>
+          <td class="l" style="white-space:normal;font-size:.85em">${x.p.steps.map(s => won(s[0])).join(' / ')}</td>
+          <td style="white-space:normal;font-size:.85em">${x.p.steps.map(s => won(s[1] / 1e4)).join(' / ')}</td>
+          <td>${won(x.spent)}</td><td>${won(x.qty)}</td><td><b>${won(x.avg)}</b></td><td>${won(x.cash)}</td>
+          <td class="${cls(x.pl)}">${spct(x.ret)}</td><td>${spct(x.be)}</td></tr>`).join('')}
+      </tbody></table></div>
+    <div class="show-m">
+      <div style="padding:8px 0;border-bottom:1px solid #e6e9ef;font-size:.85rem" class="muted">현재 ${won(h0.qty)}주 · 평단 ${won(h0.avg)} · <span class="${cls(h0.price - h0.avg)}">${spct(h0.price / h0.avg - 1)}</span></div>
+      ${rows.map(x => `<div style="padding:10px 0;border-bottom:1px solid #e6e9ef${planOn === x.p.id ? ';background:#f3f7ff' : ''}">
+        <div style="font-weight:700"><span style="color:${x.p.color}">${x.p.id}</span> ${esc(x.p.name)}</div>
+        <div class="muted" style="font-size:.8rem;margin:2px 0 6px">${x.p.steps.map(s => won(s[0]) + '원 ' + won(s[1] / 1e4) + '만').join(' · ')}</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;font-size:.85rem">
+          <div><span class="muted">평단</span><br><b class="num">${won(x.avg)}</b></div>
+          <div><span class="muted">수량</span><br><span class="num">${won(x.qty)}주</span></div>
+          <div><span class="muted">남는 현금</span><br><span class="num">${won(x.cash)}</span></div>
+          <div><span class="muted">집행</span><br><span class="num">${won(x.spent)}</span></div>
+          <div><span class="muted">수익률*</span><br><span class="num ${cls(x.pl)}">${spct(x.ret)}</span></div>
+          <div><span class="muted">본전까지</span><br><span class="num">${spct(x.be)}</span></div>
+        </div></div>`).join('')}
+    </div>
+    <div class="hint" style="margin-top:8px">* 마지막 회차 매수가 기준. 현재 행은 현재가 기준.</div>`;
+}
+
 function simulate() {
   const fee = (D.feeRate || 0) / 100, tax = (D.taxRate || 0) / 100;
   let cash = D.cash, costs = 0, realized = 0, spent = 0;
@@ -1181,6 +1254,7 @@ function simulate() {
 function renderSim() {
   const out = document.getElementById('simOut');
   const r = simulate();
+  renderPlans();
   document.querySelectorAll('.trow[data-i]').forEach(row => {
     const t = trades[+row.dataset.i];
     row.querySelector('[data-out="qty"]').textContent = t._qty ? won(t._qty) + '주' : '—';
